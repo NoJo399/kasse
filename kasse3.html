@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>🧸 Mein Spielzeug-Paradies POS</title>
+    <style>
+        :root { --toy-blue: #4fc3f7; --toy-pink: #f06292; --toy-yellow: #fff176; --toy-green: #81c784; --dark: #455a64; }
+        body { font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; margin: 0; background: #fafafa; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Links: Admin & Rechner */
+        .sidebar { width: 320px; background: white; border-right: 5px solid var(--toy-blue); padding: 15px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        h3 { margin: 10px 0 5px 0; color: var(--dark); border-bottom: 2px solid var(--toy-yellow); }
+        .input-box { background: #f9f9f9; padding: 10px; border-radius: 12px; border: 2px solid #eee; }
+        input { width: 100%; padding: 8px; margin: 5px 0; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        
+        /* Buttons */
+        button { cursor: pointer; border: none; border-radius: 8px; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: var(--toy-green); color: white; width: 100%; padding: 10px; font-size: 1rem; }
+        .btn-add:hover { background: #66bb6a; }
+        
+        /* Numpad */
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
+        .numpad button { background: white; border: 2px solid var(--toy-blue); padding: 12px; font-size: 1.1rem; color: var(--toy-blue); }
+        .numpad button:active { background: var(--toy-blue); color: white; }
+
+        /* Mitte: Regal */
+        .main-content { flex-grow: 1; padding: 20px; background: url('https://www.transparenttextures.com/patterns/cubes.png'); background-color: #f1f8e9; overflow-y: auto; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; }
+        .item-card { background: white; padding: 15px; border-radius: 15px; text-align: center; box-shadow: 0 6px 0 #ddd; position: relative; border: 3px solid var(--toy-blue); cursor: pointer; }
+        .item-card:active { transform: translateY(4px); box-shadow: 0 2px 0 #ddd; }
+        .delete-btn { position: absolute; top: -10px; right: -10px; background: var(--toy-pink); color: white; border-radius: 50%; width: 25px; height: 25px; font-size: 12px; cursor: pointer; }
+
+        /* Rechts: Kasse */
+        .checkout { width: 350px; background: var(--dark); color: white; padding: 20px; display: flex; flex-direction: column; box-shadow: -5px 0 15px rgba(0,0,0,0.2); }
+        .cart-list { flex-grow: 1; overflow-y: auto; list-style: none; padding: 0; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px ridge #546e7a; }
+        .remove-item { background: none; color: var(--toy-pink); font-size: 1.2rem; margin-left: 10px; }
+        .total-area { font-size: 1.8rem; border-top: 3px dashed var(--toy-yellow); padding-top: 15px; margin-top: 10px; color: var(--toy-yellow); text-align: right; }
+        .pay-btn { background: var(--toy-pink); color: white; padding: 15px; font-size: 1.3rem; margin-top: 15px; width: 100%; box-shadow: 0 4px 0 #ad1457; }
+        .pay-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #ad1457; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h3>👤 Kunde</h3>
+    <input type="text" id="customerName" placeholder="Name des Kindes...">
+
+    <h3>🎁 Neues Spielzeug</h3>
+    <div class="input-box">
+        <input type="text" id="newName" placeholder="z.B. Zauberstab">
+        <input type="number" id="newPrice" placeholder="Preis in €" step="0.01">
+        <button class="btn-add" onclick="createProduct()">Ins Regal stellen</button>
+    </div>
+
+    <h3>🔢 Rechner</h3>
+    <div class="input-box">
+        <input type="text" id="calcDisplay" placeholder="0.00" readonly style="text-align: right; font-weight: bold; color: var(--toy-blue);">
+        <div class="numpad">
+            <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button>
+            <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button>
+            <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button>
+            <button onclick="press('.')">.</button><button onclick="press('0')">0</button>
+            <button onclick="clearCalc()" style="color:var(--toy-pink)">C</button>
+        </div>
+        <button class="btn-add" style="margin-top:10px; background:var(--toy-blue);" onclick="addManual()">Betrag addieren</button>
+    </div>
+</div>
+
+<div class="main-content">
+    <h2 style="color: var(--dark);">🧸 Unser Spielzeug-Regal</h2>
+    <div class="product-grid" id="productGrid"></div>
+</div>
+
+<div class="checkout">
+    <h2 style="margin: 0;">🛒 Kassenbon</h2>
+    <p id="displayCustomer" style="color: var(--toy-blue); font-style: italic;">Kunde: Gast</p>
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="total-area">Summe: <span id="total">0.00</span> €</div>
+    <button class="pay-btn" onclick="payAndDownload()">BEZAHLEN & BON (TXT)</button>
+</div>
+
+<script>
+    let cart = [];
+    let calcValue = "";
+
+    // Kunde Name live aktualisieren
+    document.getElementById('customerName').addEventListener('input', (e) => {
+        document.getElementById('displayCustomer').innerText = "Kunde: " + (e.target.value || "Gast");
+    });
+
+    // Produkt im Regal erstellen
+    function createProduct() {
+        const name = document.getElementById('newName').value;
+        const price = parseFloat(document.getElementById('newPrice').value);
+        if(!name || isNaN(price)) return;
+
+        const grid = document.getElementById('productGrid');
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `<button class="delete-btn" onclick="event.stopPropagation(); this.parentElement.remove()">X</button>
+                          <div style="font-size: 2rem;">📦</div>
+                          <strong>${name}</strong><br>${price.toFixed(2)} €`;
+        card.onclick = () => addToCart(name, price);
+        grid.appendChild(card);
+        
+        document.getElementById('newName').value = "";
+        document.getElementById('newPrice').value = "";
+    }
+
+    // Rechner
+    function press(val) { calcValue += val; document.getElementById('calcDisplay').value = calcValue; }
+    function clearCalc() { calcValue = ""; document.getElementById('calcDisplay').value = ""; }
+    function addManual() {
+        const val = parseFloat(calcValue);
+        if(!isNaN(val)) { addToCart("Diverses Spielzeug", val); clearCalc(); }
+    }
+
+    // Warenkorb
+    function addToCart(name, price) {
+        cart.push({name, price, id: Date.now()});
+        renderCart();
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(item => item.id !== id);
+        renderCart();
+    }
+
+    function renderCart() {
+        const list = document.getElementById('cartList');
+        const totalDisp = document.getElementById('total');
+        list.innerHTML = "";
+        let sum = 0;
+
+        cart.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = 'cart-item';
+            li.innerHTML = `<span>${item.name}</span>
+                            <span>${item.price.toFixed(2)} € 
+                            <button class="remove-item" onclick="removeFromCart(${item.id})">🗑️</button></span>`;
+            list.appendChild(li);
+            sum += item.price;
+        });
+        totalDisp.innerText = sum.toFixed(2);
+    }
+
+    // Bezahlfunktion & TXT Download
+    function payAndDownload() {
+        if(cart.length === 0) return alert("Warenkorb ist noch leer!");
+        
+        const customer = document.getElementById('customerName').value || "Gast";
+        const total = document.getElementById('total').innerText;
+        const date = new Date().toLocaleString();
+        
+        // Bon Text erstellen
+        let receiptText = `=== SPIELZEUGLADEN BON ===\n`;
+        receiptText += `Datum: ${date}\n`;
+        receiptText += `Kunde: ${customer}\n`;
+        receiptText += `--------------------------\n`;
+        cart.forEach(item => {
+            receiptText += `${item.name.padEnd(20)} ${item.price.toFixed(2)} EUR\n`;
+        });
+        receiptText += `--------------------------\n`;
+        receiptText += `GESAMTSUMME: ${total} EUR\n\n`;
+        receiptText += `Vielen Dank für deinen Besuch! 🧸`;
+
+        // Download der Datei
+        const blob = new Blob([receiptText], { type: 'text/plain' });
+        const anchor = document.createElement('a');
+        anchor.download = `Bon_${customer}_${Date.now()}.txt`;
+        anchor.href = window.URL.createObjectURL(blob);
+        anchor.click();
+
+        // Kasse zurücksetzen
+        alert("Zahlung erfolgreich! Der Bon wurde heruntergeladen.");
+        cart = [];
+        document.getElementById('customerName').value = "";
+        document.getElementById('displayCustomer').innerText = "Kunde: Gast";
+        renderCart();
+    }
+</script>
+
+</body>
+</html>
